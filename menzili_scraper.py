@@ -103,11 +103,45 @@ def _is_clean(combined: str) -> bool:
     return True
 
 
+def _is_menzili_property_image(url: str) -> bool:
+    low = url.lower()
+    if not low.startswith("https://"):
+        return False
+    if any(bad in low for bad in ("icon.png", "favicon", "logo", "avatar", "placeholder", "og-image")):
+        return False
+    return True
+
+
+def _extract_menzili_phones(detail_html: str, fallback_text: str) -> list[str]:
+    phones: list[str] = []
+    for raw in re.findall(r"tel:([+\d\s\-]{8,})", detail_html, re.IGNORECASE):
+        p = normalize_phone(raw)
+        if len(p) == 8 and p not in phones:
+            phones.append(p)
+    for p in extract_phones_from_text(fallback_text):
+        if p not in phones:
+            phones.append(p)
+    return phones
+
+
+def _extract_menzili_owner(detail_html: str) -> str:
+    for pat in (
+        r'"(?:ownerName|sellerName|contactName|userName)"\s*:\s*"([^"]{2,60})"',
+        r'class=["\'][^"\']*(?:seller|owner|contact)[^"\']*name[^"\']*["\'][^>]*>\s*([^<]{2,60})',
+    ):
+        m = re.search(pat, detail_html, re.IGNORECASE)
+        if m:
+            name = html_lib.unescape(m.group(1)).strip()
+            if name and not any(k in name.lower() for k in ("menzili", "agence", "immo", "tecnocasa", "technocasa")):
+                return name
+    return "Propriétaire (Menzili)"
+
+
 def fetch_menzili_mourouj_candidates(
     max_age_days: int = 30,
     residential_only: bool = False,
     request_delay_sec: float = 0.35,
-    max_detail_fetches: int = 20,
+    max_detail_fetches: int = 25,
 ) -> list[dict[str, Any]]:
     del max_age_days  # Menzili listing pages are sorted newest-first
     seen_urls: dict[str, str] = {}
@@ -122,7 +156,6 @@ def fetch_menzili_mourouj_candidates(
             if "mourouj" not in path.lower():
                 continue
             full_url = f"https://www.menzili.tn{path}".rstrip("/")
-            # Infer category from slug if explicit (e.g. a-louer / a-vendre)
             cat = category
             low_p = path.lower()
             if "a-louer" in low_p or "location" in low_p:
@@ -155,6 +188,10 @@ def fetch_menzili_mourouj_candidates(
         combined = f"{title} {desc} {url}"
         if not _is_clean(combined):
             continue
+        # Check for major agency brands in detail page body
+        low_detail = detail.lower()
+        if any(brand in low_detail for brand in ("tecnocasa", "technocasa", "century 21", "century21")):
+            continue
 
         location = _detect_zone(combined)
         if location == "Mourouj 2":
@@ -164,18 +201,21 @@ def fetch_menzili_mourouj_candidates(
         if residential_only and prop_type in ("Commercial", "Land"):
             continue
 
+        # Strictly collect real property photos (never icon.png / logos)
         imgs: list[str] = []
-        og_img = _extract_meta(detail, "og:image")
-        if og_img.startswith("https://"):
-            imgs.append(og_img)
-        for im in re.findall(r"https://[^\s\"'<>]*(?:menzili|cloudinary|supabase|amazonaws)[^\s\"'<>]+\.(?:jpg|jpeg|png|webp)", detail, re.IGNORECASE):
-            if im not in imgs:
+        for im in re.findall(r"https://www\.menzili\.tn/uploads/[^\s\"'<>]+\.(?:jpg|jpeg|png|webp)", detail, re.IGNORECASE):
+            if _is_menzili_property_image(im) and im not in imgs:
                 imgs.append(im)
+        if not imgs:
+            for im in re.findall(r"https://[^\s\"'<>]*(?:cloudinary|supabase|amazonaws)[^\s\"'<>]+\.(?:jpg|jpeg|png|webp)", detail, re.IGNORECASE):
+                if _is_menzili_property_image(im) and im not in imgs:
+                    imgs.append(im)
         images = imgs[:10]
 
-        all_phones = extract_phones_from_text(f"{title} {desc}")
+        all_phones = _extract_menzili_phones(detail, f"{title} {desc}")
         phone = normalize_phone(all_phones[0]) if all_phones else ""
         alt_phones = all_phones[1:] if len(all_phones) > 1 else []
+        owner_name = _extract_menzili_owner(detail)
         price = _extract_price(detail)
 
         results.append(
@@ -184,7 +224,7 @@ def fetch_menzili_mourouj_candidates(
                 "url": url,
                 "title": title[:160],
                 "description": desc[:600],
-                "ownerName": "Propriétaire (Menzili)",
+                "ownerName": owner_name,
                 "phone": phone,
                 "altPhones": alt_phones,
                 "allPhones": all_phones,

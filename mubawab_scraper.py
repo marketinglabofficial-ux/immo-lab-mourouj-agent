@@ -103,11 +103,53 @@ def _is_clean(combined: str) -> bool:
     return True
 
 
+def _is_mubawab_agency(detail_html: str) -> bool:
+    """Detect agency/business accounts on Mubawab detail pages."""
+    if re.search(r"https?://www\.mubawab\.tn/fr/b/\d+/", detail_html, re.IGNORECASE):
+        return True
+    if re.search(r'class=["\'][^"\']*\b(businessInfo|businessName|agencyName)\b', detail_html, re.IGNORECASE):
+        return True
+    low = detail_html.lower()
+    for brand in ("tecnocasa", "technocasa", "century 21", "century21", "re/max", "remax"):
+        if brand in low:
+            return True
+    return False
+
+
+def _extract_mubawab_phones(detail_html: str, fallback_text: str) -> list[str]:
+    phones: list[str] = []
+    for raw in re.findall(r"tel:([+\d\s\-]{8,})", detail_html, re.IGNORECASE):
+        p = normalize_phone(raw)
+        if len(p) == 8 and p not in phones:
+            phones.append(p)
+    for raw in re.findall(r'data-phone=["\']([^"\']+)["\']', detail_html, re.IGNORECASE):
+        p = normalize_phone(raw)
+        if len(p) == 8 and p not in phones:
+            phones.append(p)
+    for p in extract_phones_from_text(fallback_text):
+        if p not in phones:
+            phones.append(p)
+    return phones
+
+
+def _extract_mubawab_owner(detail_html: str) -> str:
+    for pat in (
+        r'"sellerName"\s*:\s*"([^"]{2,60})"',
+        r'class=["\'][^"\']*contactName[^"\']*["\'][^>]*>\s*([^<]{2,60})',
+    ):
+        m = re.search(pat, detail_html, re.IGNORECASE)
+        if m:
+            name = html_lib.unescape(m.group(1)).strip()
+            if name and not any(k in name.lower() for k in ("agence", "immo", "tecnocasa", "technocasa")):
+                return name
+    return "Propriétaire (Mubawab)"
+
+
 def fetch_mubawab_mourouj_candidates(
     max_age_days: int = 30,
     residential_only: bool = False,
     request_delay_sec: float = 0.35,
-    max_detail_fetches: int = 20,
+    max_detail_fetches: int = 25,
 ) -> list[dict[str, Any]]:
     del max_age_days  # Mubawab listing pages are already sorted newest-first
     seen_urls: dict[str, str] = {}
@@ -135,6 +177,9 @@ def fetch_mubawab_mourouj_candidates(
             continue
         time.sleep(request_delay_sec)
 
+        if _is_mubawab_agency(detail):
+            continue
+
         title = _extract_meta(detail, "og:title")
         if not title:
             tm = re.search(r"<h1[^>]*>(.*?)</h1>", detail, re.S | re.IGNORECASE)
@@ -160,13 +205,13 @@ def fetch_mubawab_mourouj_candidates(
                 re.findall(r"https://www\.mubawab-media\.com/ad/[^\s\"'<>]+", detail)
             )
         )
-        # Prefer full-size /h/ images if available
         hi_res = [u for u in imgs if "/h/" in u]
         images = (hi_res or imgs)[:10]
 
-        all_phones = extract_phones_from_text(f"{title} {desc}")
+        all_phones = _extract_mubawab_phones(detail, f"{title} {desc}")
         phone = normalize_phone(all_phones[0]) if all_phones else ""
         alt_phones = all_phones[1:] if len(all_phones) > 1 else []
+        owner_name = _extract_mubawab_owner(detail)
         price = _extract_price(detail)
 
         results.append(
@@ -175,7 +220,7 @@ def fetch_mubawab_mourouj_candidates(
                 "url": url,
                 "title": title[:160],
                 "description": desc[:600],
-                "ownerName": "Propriétaire (Mubawab)",
+                "ownerName": owner_name,
                 "phone": phone,
                 "altPhones": alt_phones,
                 "allPhones": all_phones,

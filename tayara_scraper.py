@@ -32,6 +32,8 @@ AGENCY_AND_NOISE_KEYWORDS = [
     "mediterranee", "al amal", "re/max", "remax", "century", "clé de voûte",
     "cle de voute", "aura casa", "le baroque", "green immo", "la croisette",
     "agence la", "immo contact", "coquette capital",
+    "tecnocasa", "technocasa", "sotheby", "coldwell", "era immobilier",
+    "mandataire", "conseiller immobilier", "agent immobilier", "darna",
     "وكالة", "وسيط", "شركة عقارية", "مرجع", "عقاريا", "للعقارات",
     "نحن نضع على ذمتكم", "تعرض عليكم", "réf :", "ref :", "réf:", "ref:",
     "direct promoteur", "sur plan", "conservatoire",
