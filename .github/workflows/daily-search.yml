@@ -1,0 +1,31 @@
+name: Daily 9 AM El Mourouj Prospecting
+
+on:
+  schedule:
+    # 08:00 UTC = 09:00 Africa/Tunis (UTC+1, no DST)
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+jobs:
+  search-and-notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run El Mourouj prospecting agent
+        env:
+          IMMO_LAB_MCP_URL: https://immo-lab-crm.ai.studio/mcp
+          IMMO_LAB_MCP_TOKEN: ${{ secrets.IMMO_LAB_MCP_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MAX_AGE_DAYS: "30"
+          RESIDENTIAL_ONLY: "false"
+          MAX_NEW_PER_RUN: "25"
+        run: python3 main.py
