@@ -1,7 +1,7 @@
 # Immo Lab — El Mourouj Automated Prospecting Agent (Google Cloud)
 
 Zero-dependency Python 3.12 **Cloud Run Job** triggered by **Cloud Scheduler** that automatically:
-1. Scrapes **Tayara** El Mourouj 1–6 listings published in the last **30 days** (`MAX_AGE_DAYS`).
+1. Scrapes **Tayara** El Mourouj 1, 3–6 listings (Mourouj 2 excluded) published in the last **30 days** (`MAX_AGE_DAYS`).
 2. Filters out **agencies, boutiques, promoters, non-El Mourouj cities**, and placeholder noise.
 3. Connects to **Immo Lab CRM MCP** (`https://immo-lab-crm.ai.studio/mcp`) and deduplicates against existing prospects (by phone & link).
 4. Adds new direct-owner prospects (`RENT` and `SALE`) with photo CDN URLs stored in `notes`.

@@ -17,7 +17,6 @@ USER_AGENT = (
 EL_MOUROUJ_SLUGS = [
     "el-mourouj",
     "el-mourouj-1",
-    "el-mourouj-2",
     "el-mourouj-3",
     "el-mourouj-4",
     "el-mourouj-5",
@@ -192,10 +191,11 @@ def _pre_filter_card(
         if kw in combined:
             return False, f"kw:{kw}"
 
-    # Reject listings tagged under Mourouj slug that mention another city and never mention Mourouj
-    if not any(m in combined for m in OUT_OF_ZONE_POSITIVE_CHECK):
-        if slug == "el-mourouj-2":
-            return False, "missing_mourouj_mention"
+    # Exclude Mourouj 2 listings (even if scraped via the generic el-mourouj slug)
+    if re.search(r"(?:mourouj|مروج|المروج)\s*2(?!\d)", combined):
+        return False, "excluded_mourouj_2"
+    if slug == "el-mourouj-2":
+        return False, "excluded_mourouj_2"
     return True, "ok"
 
 
