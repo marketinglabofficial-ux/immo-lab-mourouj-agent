@@ -9,18 +9,21 @@ import sys
 from typing import Any
 
 from mcp_client import ImmoLabMCPClient
+from menzili_scraper import fetch_menzili_mourouj_candidates
+from mubawab_scraper import fetch_mubawab_mourouj_candidates
 from notifier import format_summary_text, notify_new_prospects
 from tayara_scraper import fetch_recent_mourouj_candidates, normalize_phone
 
 
 def _build_notes(item: dict[str, Any]) -> str:
+    source = item.get("source") or "Tayara"
     parts = [f"Publié le {item['publishedOn'][:10]} ({item['ageDays']}j)."]
     if item.get("area"):
         parts.append(f"Surface: {item['area']} m².")
     if item.get("altPhones"):
         parts.append(f"Autres tél: {', '.join(item['altPhones'])}.")
     if item.get("rawPrice") and item.get("estimatedPrice") == 0:
-        parts.append(f"Prix affiché sur Tayara: {item['rawPrice']} DT (à confirmer).")
+        parts.append(f"Prix affiché sur {source}: {item['rawPrice']} DT (à confirmer).")
     if item.get("images"):
         parts.append(f"Photos ({len(item['images'])}): " + " | ".join(item["images"][:5]))
     desc_short = (item.get("description") or "").replace("\n", " ").strip()[:240]
@@ -39,7 +42,7 @@ def to_crm_prospect(item: dict[str, Any]) -> dict[str, Any]:
         "estimatedPrice": int(item.get("estimatedPrice") or 0),
         "type": item["type"],
         "composition": item.get("composition") or "",
-        "source": "Tayara",
+        "source": item.get("source") or "Tayara",
         "link": item["url"],
         "notes": _build_notes(item),
     }
@@ -77,11 +80,22 @@ def run_agent(
         f"| residential_only={residential_only} | dry_run={dry_run}"
     )
 
-    candidates = fetch_recent_mourouj_candidates(
-        max_age_days=max_age_days,
-        residential_only=residential_only,
-    )
-    print(f"[agent] Scraped {len(candidates)} candidate direct-owner listing(s) from Tayara.")
+    candidates: list[dict[str, Any]] = []
+    for source_name, fetcher in (
+        ("Tayara", fetch_recent_mourouj_candidates),
+        ("Mubawab", fetch_mubawab_mourouj_candidates),
+        ("Menzili", fetch_menzili_mourouj_candidates),
+    ):
+        try:
+            items = fetcher(
+                max_age_days=max_age_days,
+                residential_only=residential_only,
+            )
+            print(f"[agent] Scraped {len(items)} candidate direct-owner listing(s) from {source_name}.")
+            candidates.extend(items)
+        except Exception as exc:
+            print(f"[agent] ERROR scraping {source_name}: {exc}", file=sys.stderr)
+    print(f"[agent] Total scraped candidates: {len(candidates)}.")
 
     existing_phones: set[str] = set()
     existing_links: set[str] = set()
