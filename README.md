@@ -26,7 +26,7 @@ python3 main.py --dry-run
    printf 'YOUR_BOT_TOKEN' | gcloud secrets create telegram-bot-token --data-file=- --project="$PROJECT_ID"
    printf 'YOUR_CHAT_ID' | gcloud secrets create telegram-chat-id --data-file=- --project="$PROJECT_ID"
    ```
-4. Deploy the Cloud Run Job + Cloud Scheduler (daily at 1:00 PM and 9:00 PM in `Africa/Tunis`):
+4. Deploy the Cloud Run Job + Cloud Scheduler (daily at 9:00 AM, 1:00 PM, and 9:00 PM in `Africa/Tunis`):
    ```bash
    chmod +x deploy.sh
    ./deploy.sh

@@ -1,9 +1,9 @@
-name: Daily 1 PM & 9 PM El Mourouj Prospecting
+name: Daily 9 AM, 1 PM & 9 PM El Mourouj Prospecting
 
 on:
   schedule:
-    # 12:00 UTC = 13:00 Africa/Tunis, 20:00 UTC = 21:00 Africa/Tunis (UTC+1, no DST)
-    - cron: "0 12,20 * * *"
+    # 08:00, 12:00, 20:00 UTC = 09:00, 13:00, 21:00 Africa/Tunis (UTC+1, no DST)
+    - cron: "0 8,12,20 * * *"
   workflow_dispatch:
 
 jobs:
