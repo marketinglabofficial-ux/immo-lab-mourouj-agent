@@ -8,7 +8,7 @@ set -euo pipefail
 # Optional env vars:
 #   REGION          Cloud Run region (default: europe-west1)
 #   JOB_NAME        Cloud Run job name (default: immo-lab-mourouj-agent)
-#   SCHEDULE        Cron schedule (default: "0 */6 * * *" = every 6 hours)
+#   SCHEDULE        Cron schedule (default: "0 9 * * *" = daily at 9:00 AM)
 #   TIME_ZONE       Scheduler timezone (default: "Africa/Tunis")
 #   MAX_AGE_DAYS    Max listing age in days (default: 30)
 #   RESIDENTIAL_ONLY "true" or "false" (default: false)
@@ -17,7 +17,7 @@ PROJECT_ID="${PROJECT_ID:?Set PROJECT_ID first, e.g. export PROJECT_ID=my-gcp-pr
 REGION="${REGION:-europe-west1}"
 JOB_NAME="${JOB_NAME:-immo-lab-mourouj-agent}"
 SCHEDULER_NAME="${SCHEDULER_NAME:-${JOB_NAME}-schedule}"
-SCHEDULE="${SCHEDULE:-0 */6 * * *}"
+SCHEDULE="${SCHEDULE:-0 9 * * *}"
 TIME_ZONE="${TIME_ZONE:-Africa/Tunis}"
 MAX_AGE_DAYS="${MAX_AGE_DAYS:-30}"
 RESIDENTIAL_ONLY="${RESIDENTIAL_ONLY:-false}"

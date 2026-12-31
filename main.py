@@ -30,7 +30,7 @@ def _build_notes(item: dict[str, Any]) -> str:
 
 
 def to_crm_prospect(item: dict[str, Any]) -> dict[str, Any]:
-    return {
+    prospect: dict[str, Any] = {
         "ownerName": item["ownerName"],
         "phone": item["phone"],
         "location": item["location"],
@@ -43,6 +43,10 @@ def to_crm_prospect(item: dict[str, Any]) -> dict[str, Any]:
         "link": item["url"],
         "notes": _build_notes(item),
     }
+    images = [u for u in (item.get("images") or []) if isinstance(u, str) and u.startswith("https://")]
+    if images:
+        prospect["photos"] = images[:10]
+    return prospect
 
 
 def _extract_existing_keys(existing: list[dict[str, Any]]) -> tuple[set[str], set[str]]:

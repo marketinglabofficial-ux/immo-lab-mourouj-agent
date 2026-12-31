@@ -114,3 +114,20 @@ class ImmoLabMCPClient:
 
     def create_prospect(self, prospect: dict[str, Any]) -> dict[str, Any]:
         return self.call_tool("create_prospect", prospect)
+
+    def upload_photos(
+        self,
+        target_type: str,
+        query: str,
+        photos: list[str | dict[str, Any]],
+        replace_existing: bool = False,
+    ) -> dict[str, Any]:
+        return self.call_tool(
+            "upload_photos",
+            {
+                "targetType": target_type,
+                "query": query,
+                "photos": photos[:10],
+                "replaceExisting": replace_existing,
+            },
+        )
