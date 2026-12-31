@@ -115,6 +115,13 @@ class ImmoLabMCPClient:
     def create_prospect(self, prospect: dict[str, Any]) -> dict[str, Any]:
         return self.call_tool("create_prospect", prospect)
 
+    def update_prospect(self, prospect_id: str, fields: dict[str, Any]) -> dict[str, Any]:
+        payload = {"id": prospect_id, **fields}
+        return self.call_tool("update_prospect", payload)
+
+    def delete_prospect(self, prospect_id: str) -> dict[str, Any]:
+        return self.call_tool("delete_prospect", {"id": prospect_id})
+
     def upload_photos(
         self,
         target_type: str,
