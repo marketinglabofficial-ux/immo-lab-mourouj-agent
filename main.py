@@ -112,10 +112,19 @@ def run_agent(
         existing_phones, existing_links = _extract_existing_keys(existing)
         print(f"[agent] Loaded {len(existing)} existing prospects ({len(existing_phones)} phones, {len(existing_links)} links).")
 
+    # Real estate agents / brokers to exclude across all sources (8-digit normalized numbers)
+    excluded_phones: set[str] = {"57028692"}
+
     new_items: list[dict[str, Any]] = []
     batch_phones: set[str] = set()
     for item in candidates:
-        all_ph = item.get("allPhones") or []
+        all_ph = [normalize_phone(p) for p in (item.get("allPhones") or []) if p]
+        primary_ph = normalize_phone(item.get("phone"))
+        if primary_ph and primary_ph not in all_ph:
+            all_ph.append(primary_ph)
+        if any(p in excluded_phones for p in all_ph):
+            print(f"[agent] SKIPPED excluded phone {all_ph}: {item.get('url')}")
+            continue
         url_clean = item["url"].rstrip("/")
         if url_clean in existing_links or any(p in existing_phones for p in all_ph):
             continue
